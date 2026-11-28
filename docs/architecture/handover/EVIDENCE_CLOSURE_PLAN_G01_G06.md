@@ -5,10 +5,12 @@
 > 本阶段不实施新代码、不执行未授权测试、不进行跨仓运行。  
 > 计划与设计承诺不得视为已完成测试。任何缺口在独立审查接受之前保持开放。
 
+**修订说明：** 八栏关闭清单与窗口结束复核见 [EVIDENCE_CLOSURE_MATRIX_G01_G06.md](./EVIDENCE_CLOSURE_MATRIX_G01_G06.md)。该矩阵第 6 栏「测试结果原始证据」与第 7 栏「独立审查结论」保持空（—），不得标关闭。本文件仍是计划，不是已关闭证据。
+
 基线 SHA：
 
-- `ai-optimization` `main`：`16b01d99d33b386102bb9b2b248558eb5517e245`（`GITHUB_VERIFIED`）
-- `openbot-vp` `main`：`73013587e3a5ccd96a0d0c284f7223199d39ed75`（Merge PR #377，2026-11-28 23:17:18 CST，`GITHUB_VERIFIED`）。身份 / TaskOutcome / 遥测采集 / Evolution 绑定路径 blob 与 `b10ad59` / `b4e106de` / `13763b2d` / `f3558f2` 相同（`SOURCE_VERIFIED`，见主报告）
+- `ai-optimization` `main`：`16b01d99d33b386102bb9b2b248558eb5517e245`（`GITHUB_VERIFIED`，后续复核未漂移）
+- `openbot-vp` `main`（本文件原核验窗口）：`73013587e3a5ccd96a0d0c284f7223199d39ed75`（Merge PR #377，2026-11-28 23:17:18 CST，`GITHUB_VERIFIED`）。身份 / TaskOutcome / 遥测采集 / Evolution 绑定路径 blob 与 `b10ad59` / `b4e106de` / `13763b2d` / `f3558f2` 相同（`SOURCE_VERIFIED`，见主报告）。**后续复核：** 窗口内已至 `7c5daea35640c9d4b8283d9573b48d89f081bd5e`，其后至 `5b9a2dfdbd63b530e4413fc4175967974bc92fd1`（2026-11-29 00:01:51 CST）；指定身份路径 blob 仍相同。当前清单与 CI 事实以 `EVIDENCE_CLOSURE_MATRIX_G01_G06.md` 为准。不得把平台称为 CI 已绿；G-06 根因保持 `ROOT_CAUSE_UNKNOWN`。
 - `knowledge-sdk` `main`：`b953c9922cc1096e0e88455dab6746c01a9d27f9`（边界，`GITHUB_VERIFIED`）
 - 权威决策记录：`0fe6247fa4247e8c6053e5b7df888ee061c63886`
 - 未合并 PR #4 HEAD：`8324aa2441145bb1c685df5c8e65694277398f84`（仅 G-04 对照，不是 main）

@@ -1,7 +1,7 @@
 # 残余 Owner 决策与证据关闭准备：独立审查报告
 
 > 阶段：「Owner Residual Decisions & Evidence Closure Preparation」。  
-> 性质：只读审查 + 决策材料 / 测试计划 / 证据缺口映射。本包全部为**本地文件**，未写入任何 git remote，未创建或更新 PR，未开始实现，未执行未授权测试。  
+> 性质：只读审查 + 决策材料 / 测试计划 / 证据缺口映射。下文第 5 节区分：在 **2026-11-28 23:30–23:42 CST 的本地审查窗口内**，本包为本地文件，未写入 git remote、未创建 PR；该审查完成**之后**，材料才作为 [PR #12](https://github.com/flykingvip-cloud/ai-optimization/pull/12) 被提交并推送。不得把审查窗口内的「没有修改仓库」扩展为后续阶段从未推送文档。本文件所述审查本身未开始实现，未执行未授权测试。  
 > 语言：简体中文。  
 > 核验窗口：2026-11-28 23:30–23:42 CST（Asia/Shanghai）。  
 > 审查人角色：只读复核与材料准备；**不代 Owner 签署或选择**。
@@ -78,6 +78,8 @@
 
 `b10ad59` 的 Workflow CI 现已完成并标为 failure（22:48:30 CST）；其 Docker Release 在本窗口仍显示 in_progress。这是刷新事实，不是对上一包窗口结束表述的改写。
 
+后续复核（不改写上文本窗口观察，`GITHUB_VERIFIED` / `SOURCE_VERIFIED`）：本小节原写「当前 `main` `73013587`」。该窗口内 23:38:53 CST 主干已到 `7c5daea35640c9d4b8283d9573b48d89f081bd5e`（PR #379，仅依赖升级）；23:41:30 CST 刷新 CI 时仍引用 `73013587`，属于文档时效误差，指定身份路径 blob 未变。其后主干又至 `5b9a2dfdbd63b530e4413fc4175967974bc92fd1`（2026-11-29 00:01:51 CST，PR #381 等）；指定身份 blob 仍相同。CI Gate 根因保持 `ROOT_CAUSE_UNKNOWN`。详见 [EVIDENCE_CLOSURE_MATRIX_G01_G06.md](./EVIDENCE_CLOSURE_MATRIX_G01_G06.md) 与 [REVIEW_AND_GIT_TIMELINE.md](./REVIEW_AND_GIT_TIMELINE.md)。
+
 ---
 
 ## 3. 交付物索引（覆盖要求的八项）
@@ -131,10 +133,25 @@ G-01–G-06 均已建立含七要素的证据包。**无一缺口被标为已关
 
 ---
 
-## 5. 本阶段未做事项（合规确认）
+## 5. 审查与 Git 时间线
 
-- 零仓库修改、零 commit、零 push。
-- 零 PR 创建 / 更新 / 合并。PR #11 保持 OPEN，PR #10 未改，PR #4 保持 OPEN。
+本节区分四类时刻。更完整的核验见 [REVIEW_AND_GIT_TIMELINE.md](./REVIEW_AND_GIT_TIMELINE.md)。
+
+1. **本地审查执行与文档完成：** 2026-11-28 23:30–23:42 CST（Asia/Shanghai）。本地文件 mtime 约 23:42:08–23:42:33 CST。
+2. **文档提交：** 其后获单独文档 PR 授权，提交 `237eae82d2d51de817c3239265a8c2bbd11a9039`，提交时间 2026-11-28 23:47:02 CST（`git` `%ci`）。
+3. **文档推送与 PR 创建：** 推送时间落在 23:47:02–23:47:21 CST 区间（GitHub 事件首页未给出可引用的精确 PushEvent 秒级时间，不得编造精确秒）。[PR #12](https://github.com/flykingvip-cloud/ai-optimization/pull/12) 创建于 23:47:21 CST。因此，**本地审查完成之后才推送 PR #12**。
+4. **CI 运行：** run 46161707003 于 23:47:25 CST 开始、23:47:52 CST 完成，`SUCCESS`（仅证明该提交通过当时 Verify 工作流，不是合并授权或跨仓验收）。
+
+不得把「本地审查期间没有修改仓库」扩展为「后续阶段从未推送文档」。
+
+---
+
+## 6. 本阶段未做事项（合规确认）
+
+下列条目适用于 **2026-11-28 23:30–23:42 CST 的本地审查窗口**：
+
+- 在 23:30–23:42 CST 的本地审查窗口内：零仓库修改、零 commit、零 push。
+- 在该本地审查窗口内：零 PR 创建 / 更新 / 合并。当时 PR #11 保持 OPEN，PR #10 未改，PR #4 保持 OPEN。
 - 零 Adapter / WAL / Service Identity / API / OpenBot 业务编码。
 - 未修改 OpenBot 或 Knowledge SDK 工作树，也未恢复无关的已删除文件。
 - 未部署、未改生产配置、未做生产流量验证。
@@ -142,9 +159,11 @@ G-01–G-06 均已建立含七要素的证据包。**无一缺口被标为已关
 - 未使用 CloudAgent，未使用 GitHub 写接口。
 - 本地输出目录未初始化为 git 仓库，以降低误推风险。
 
+上述九份文档在审查完成之后，才作为 PR #12 被提交并推送。此后的文档修订与新报告见本分支后续提交，不属于该审查窗口。
+
 ---
 
-## 6. 最终结论
+## 7. 最终结论
 
 七条原则已在控件原文范围内批准，但残余 Owner 指定、阻塞性技术证据与跨仓验收责任仍未闭环，最终 Implementation Plan 未获单独批准。OpenBot 主干虽仅发生依赖升级，CI Gate 仍失败且根因未知。
 
