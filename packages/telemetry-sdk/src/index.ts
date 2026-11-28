@@ -355,19 +355,45 @@ export class BoundedTelemetryClient {
       this.walWriteErrorCount += 1;
       throw error;
     }
-    const lines = raw.split("\n").filter(Boolean);
-    for (const line of lines) {
-      try {
-        const evt = JSON.parse(line) as TelemetryEvent;
-        if (this.queue.length >= this.maxQueueItems) {
-          const evicted = this.queue.shift();
-          this.recordDrop("max_queue_items", evicted);
-        }
-        this.queue.push(evt);
-      } catch {
-        // Ignore corrupt trailing line while preserving valid prior records
-        this.walWriteErrorCount += 1;
+    // Recover in record order. Empty lines are ignored. At most one corrupt
+    // final non-empty record may be skipped (truncated trailing write). Any
+    // non-trailing parse failure, or multiple corrupt records, fail closed.
+    // Do not enqueue until every non-trailing record has been validated, and
+    // do not rewrite the original WAL during initialization.
+    const records = raw
+      .split("\n")
+      .map((line, index) => ({
+        line,
+        lineNumber: index + 1,
+      }))
+      .filter(({ line }) => line.length > 0);
+
+    const recoveredEvents: TelemetryEvent[] = [];
+    for (let index = 0; index < records.length; index += 1) {
+      const record = records[index];
+      if (!record) {
+        continue;
       }
+      try {
+        recoveredEvents.push(JSON.parse(record.line) as TelemetryEvent);
+      } catch (error) {
+        this.walWriteErrorCount += 1;
+        if (index === records.length - 1) {
+          break;
+        }
+        throw new Error(
+          `Corrupt WAL record at line ${record.lineNumber}; only the final non-empty record may be ignored`,
+          { cause: error },
+        );
+      }
+    }
+
+    for (const evt of recoveredEvents) {
+      if (this.queue.length >= this.maxQueueItems) {
+        const evicted = this.queue.shift();
+        this.recordDrop("max_queue_items", evicted);
+      }
+      this.queue.push(evt);
     }
   }
 

@@ -103,6 +103,49 @@ function eventIdsFromWal(walPath: string): string[] {
   return ids;
 }
 
+
+function writeWalBytes(walPath: string, body: string): Buffer {
+  const bytes = Buffer.from(body, "utf8");
+  fs.writeFileSync(walPath, bytes, { mode: 0o600 });
+  return fs.readFileSync(walPath);
+}
+
+function expectWalBytesUnchanged(walPath: string, originalBytes: Buffer): void {
+  expect(fs.readFileSync(walPath).equals(originalBytes)).toBe(true);
+}
+
+function expectWalInitFailsClosed(walPath: string, originalBytes: Buffer): TelemetryWalInitError {
+  let constructed: BoundedTelemetryClient | undefined;
+  let thrown: unknown;
+  try {
+    constructed = new BoundedTelemetryClient({
+      walFilePath: walPath,
+      transport: {
+        async send() {
+          throw new Error("must_not_send_after_failed_wal_init");
+        },
+      },
+    });
+  } catch (error) {
+    thrown = error;
+  }
+  expect(constructed).toBeUndefined();
+  expect(thrown).toBeInstanceOf(TelemetryWalInitError);
+  const initError = thrown as TelemetryWalInitError;
+  expect(initError.name).toBe("TelemetryWalInitError");
+  expect(initError.code).toBe("WAL_INIT_FAILED");
+  expectWalBytesUnchanged(walPath, originalBytes);
+
+  const relock = ExclusiveWalLock.acquire(walPath);
+  expect(relock.ok).toBe(true);
+  if (!relock.ok) {
+    throw new Error("expected WAL lock to be released after failed initialization");
+  }
+  relock.lock.close();
+  return initError;
+}
+
+
 function childArgs(): string[] {
   return [
     "--experimental-strip-types",
@@ -1130,5 +1173,104 @@ describe("P0-2 Telemetry WAL crash recovery, lock, leftover tmp, and flush clean
     }
     expect(fs.existsSync(`${walPath}.tmp.leftover.complete`)).toBe(true);
     expect(eventIdsFromWal(walPath)).toEqual(["evt_recover_reread"]);
+  });
+
+  it("fails closed when a middle WAL record is corrupt and a later valid record exists", () => {
+    const { walPath } = newWalDir();
+    const originalBytes = writeWalBytes(
+      walPath,
+      [JSON.stringify(makeEvent("evt_a")), "malformed_record_B", JSON.stringify(makeEvent("evt_c")), ""].join("\n"),
+    );
+    const error = expectWalInitFailsClosed(walPath, originalBytes);
+    expect(error.cause).toBeInstanceOf(Error);
+    expect((error.cause as Error).message).toMatch(/Corrupt WAL record at line 2/);
+  });
+
+  it("recovers valid records and ignores a single corrupt trailing non-empty WAL record", async () => {
+    const { walPath } = newWalDir();
+    const originalBytes = writeWalBytes(
+      walPath,
+      [
+        JSON.stringify(makeEvent("evt_a")),
+        JSON.stringify(makeEvent("evt_b")),
+        "malformed_final_record",
+        "",
+      ].join("\n"),
+    );
+    const sent: string[] = [];
+    const client = track(
+      new BoundedTelemetryClient({
+        walFilePath: walPath,
+        transport: {
+          async send(batch) {
+            sent.push(...batch.map((event) => event.eventId));
+          },
+        },
+      }),
+    );
+    expect(client.getMetrics().walStatus).toBe("enabled");
+    expect(client.getMetrics().queuedCount).toBe(2);
+    expectWalBytesUnchanged(walPath, originalBytes);
+    await client.flush();
+    expect(sent).toEqual(["evt_a", "evt_b"]);
+  });
+
+  it("fails closed when two trailing WAL records are corrupt", () => {
+    const { walPath } = newWalDir();
+    const originalBytes = writeWalBytes(
+      walPath,
+      [JSON.stringify(makeEvent("evt_a")), "malformed_record_B", "malformed_record_C", ""].join("\n"),
+    );
+    const error = expectWalInitFailsClosed(walPath, originalBytes);
+    expect(error.cause).toBeInstanceOf(Error);
+    expect((error.cause as Error).message).toMatch(/Corrupt WAL record at line 2/);
+  });
+
+  it("ignores empty lines and a single corrupt trailing non-empty WAL record", async () => {
+    const { walPath } = newWalDir();
+    const originalBytes = writeWalBytes(
+      walPath,
+      [
+        JSON.stringify(makeEvent("evt_a")),
+        "",
+        JSON.stringify(makeEvent("evt_b")),
+        "",
+        "malformed_final_record",
+        "",
+      ].join("\n"),
+    );
+    const sent: string[] = [];
+    const client = track(
+      new BoundedTelemetryClient({
+        walFilePath: walPath,
+        transport: {
+          async send(batch) {
+            sent.push(...batch.map((event) => event.eventId));
+          },
+        },
+      }),
+    );
+    expect(client.getMetrics().walStatus).toBe("enabled");
+    expect(client.getMetrics().queuedCount).toBe(2);
+    expectWalBytesUnchanged(walPath, originalBytes);
+    await client.flush();
+    expect(sent).toEqual(["evt_a", "evt_b"]);
+  });
+
+  it("fails closed when a corrupt JSON record sits between valid WAL records", () => {
+    const { walPath } = newWalDir();
+    const originalBytes = writeWalBytes(
+      walPath,
+      [
+        JSON.stringify(makeEvent("evt_a")),
+        "malformed_record_B",
+        JSON.stringify(makeEvent("evt_c")),
+        JSON.stringify(makeEvent("evt_d")),
+        "",
+      ].join("\n"),
+    );
+    const error = expectWalInitFailsClosed(walPath, originalBytes);
+    expect(error.cause).toBeInstanceOf(Error);
+    expect((error.cause as Error).message).toMatch(/Corrupt WAL record at line 2/);
   });
 }, 15_000);
