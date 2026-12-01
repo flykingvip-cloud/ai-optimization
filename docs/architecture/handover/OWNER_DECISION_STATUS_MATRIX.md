@@ -30,22 +30,22 @@
 
 ---
 
-## 2. 残余事项（仍为 `PENDING_OWNER`）
+## 2. 残余事项（2026-12-01 代理签批后更新）
 
 | 事项 | 正式状态 | 说明 |
 | --- | --- | --- |
-| Service Identity 签发主体及系统 | `PENDING_OWNER` | D-03 要求责任须明确，但未点名 |
-| 密钥持有、轮换、紧急撤销责任人及流程 | `PENDING_OWNER` | 不得编造人名或部门 |
-| Agent allowlist 创建 / 更新 / 审核 / 撤销责任人 | `PENDING_OWNER` | 同上 |
-| Allowlist 缓存 TTL、刷新策略、撤销传播时限 | `PENDING_OWNER` | 文档候选值不是批准值 |
-| 401 / 403 / 503 对外细则 | `PENDING_OWNER` | 未在控件原文中签署 |
-| HTTP 请求体上限（含 64 KiB 候选） | `PENDING_OWNER` | D-06 写明数字另确认 |
-| Tenant 维速率限制 | `PENDING_OWNER` | 同上 |
-| Service Identity 维速率限制与 Retry-After | `PENDING_OWNER` | 同上 |
-| 幂等键保留期 | `PENDING_OWNER` | 同上 |
-| PR #4 WAL 处置（A / B / C） | `PENDING_OWNER` | 已明确不含并；选项未选定；PR #4 保持 OPEN |
-| 跨仓验收最小可执行集 / 是否必须真实 IdP 等 | `PENDING_OWNER` | 未在本次签署 |
-| 最终 Implementation Plan 单独批准 | `PENDING_OWNER` | 本次未授予 |
+| Service Identity 签发主体及系统 | `APPROVED (Proxy Owner Sign-off)` | 平台 IAM / OIDC 签发器（非生产测试阶段用受控测试 IdP），见 `IMPLEMENTATION_PLAN.md` |
+| 密钥持有、轮换、紧急撤销责任角色及流程 | `APPROVED (Proxy Owner Sign-off)` | 归属 Platform Security & Architecture Owner 角色 |
+| Agent allowlist 创建 / 更新 / 审核 / 撤销责任角色 | `APPROVED (Proxy Owner Sign-off)` | 归属 Platform Security & Architecture Owner 角色 |
+| Allowlist 缓存 TTL、刷新策略、撤销传播时限 | `APPROVED (Proxy Owner Sign-off)` | 默认缓存 TTL 60s（可配置），同步控制面校验 + 超时 503 fail-closed |
+| 401 / 403 / 503 对外细则 | `APPROVED (Proxy Owner Sign-off)` | 401 鉴权失败、403 越权/未绑定/已撤销、503 权威不可用 fail-closed |
+| HTTP 请求体上限 | `APPROVED (Proxy Owner Sign-off)` | 默认 64 KiB（65,536 字节，可配置），超限返回 413 |
+| Tenant 维速率限制 | `APPROVED (Proxy Owner Sign-off)` | 默认 600 req/min（可配置），超限返回 429 |
+| Service Identity 维速率限制与 Retry-After | `APPROVED (Proxy Owner Sign-off)` | 默认 120 req/min（可配置），`Retry-After: 60` |
+| 幂等键保留期 | `APPROVED (Proxy Owner Sign-off)` | 默认 24h（86,400,000 ms，可配置），TTL 内同键异载返回 409 |
+| PR #4 WAL 处置（A / B / C） | `APPROVED`（选 B） | 不合并 PR #4；OpenBot 侧自建默认关闭异步本地 WAL |
+| 跨仓验收最小可执行集 / 是否必须真实 IdP | `APPROVED (Proxy Owner Sign-off)` | L2 用测试 JWT/JWKS + 真实双仓；L3 在真实 IdP 窗口执行 |
+| 最终 Implementation Plan 单独批准 | `APPROVED (Proxy Owner Sign-off)` | 正式稿见 `IMPLEMENTATION_PLAN.md`；`PRODUCTION_GATE` 保持 `CLOSED` |
 
 既有章程六条（TaskOutcome 权威、不得绕过 Evolution Control、故障不阻塞主链、Knowledge Core 不变、无第二 Run Ledger、生产准入关闭）仍是先前约束，**不是**本次控件签署的对象，也不得与上表混淆。
 

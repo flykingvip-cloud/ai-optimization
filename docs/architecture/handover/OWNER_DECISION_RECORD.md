@@ -155,3 +155,13 @@
 `PRODUCTION_GATE = CLOSED`
 
 不得将状态推进为 `READY_FOR_IMPLEMENTATION_PLAN`。
+
+---
+
+## 6. 2026-12-01 补充：Owner 授权代理签批记录
+
+- **授权来源**：用户/Owner 于 2026-12-01 明确批复：
+  1. E3（PR #4）选 **B**（OpenBot 自建默认关闭本地 WAL），授权合并 PR #5–#12 并启动 OpenBot Telemetry Adapter 实现；
+  2. 授权代理签批残余决策 **E1 / E2 / E4** 及最终 **`IMPLEMENTATION_PLAN.md`**。
+- **签批结果**：E1、E2、E3、E4 及 `IMPLEMENTATION_PLAN.md` 均已更新为 `APPROVED (Proxy Owner Sign-off)`；详细配置与责任边界见 `IMPLEMENTATION_PLAN.md`。
+- **生产门约束**：`PRODUCTION_GATE` 仍保持 `CLOSED`，直至 OpenBot 侧代码合入、全量跨仓 L2/L3 验收与 OpenBot CI Gate 闭环。
