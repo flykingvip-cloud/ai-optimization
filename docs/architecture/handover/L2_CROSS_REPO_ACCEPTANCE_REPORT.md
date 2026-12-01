@@ -35,14 +35,23 @@
 
 ---
 
-## 2. G-06：`openbot-vp` CI Gate 诊断结论
+## 2. G-06：`openbot-vp` 本地替代 CI Gate 验收结论（`scripts/ci-local-merge-gate.sh`）
 
-- 核查 `openbot-vp` `main`（`683ab82`）Run `46441071764`（`CI Gate`）及同批 `CI` / `Docker Release` / `Install Smoke` / `Workflow Sanity`：
-  - `delivery guard` 与 `check (types, lint, format)` 均呈现 `runner_name: ""`、`steps: []`、`conclusion: "failure"`，即 **在分配第三方 GitHub Runner 前即失败**（未进入代码检出或测试步骤），与 `AGENTS.md` 记录的 `blacksmith-*` 第三方 Runner 基础设施故障/队列阻塞一致。
-  - 本地独立验证已确认 `openbot-vp` 改动满足 `oxlint`（0 errors）及定向 `vitest`（3 文件 33/33 通过）。
+- 鉴于 `openbot-vp` GitHub-hosted Runner 出现 `runner_id=0` / 空步骤故障（Run `46441071764`），按 `.github/workflows/ci-gate.yml` 规定的官方替代路径，在干净工作树（基于最新 `origin/main`）执行 `scripts/ci-local-merge-gate.sh` 及 `delivery guard` 全套检查：
+  - **发现并修复**：首轮 `tsgo` 增量诊断检出 `src/telemetry-adapter/adapter.test.ts` 中 4 处枚举字面量类型偏差（`"primary"` → `"turn"`，`"succeeded"` → `"completed"`），已通过 [PR #442](https://github.com/flykingvip-cloud/openbot-vp/pull/442) 修复并合入 `main`。
+  - **复验结果（`5aff080cd -> 740c66bc1`）**：
+    - `tsgo` 增量诊断：`baseline=159 -> candidate=155`（**`new=0`**，消除了全部 4 处新增错误）；
+    - `oxlint` 增量诊断：`baseline=79 -> candidate=79`（**`new=0`**）；
+    - `ci-diagnostic-delta` & `check-knowledge-universe-page-tabs` 单测：**2 文件、26/26 通过**；
+    - `Knowledge Universe page-tab integrity` 与 `check:host-env-policy:swift`：**通过**；
+    - `oxfmt --check`（18,649 文件）：PR #440 / #442 改动文件 **0 格式问题**（仅 10 个既有 `.kiro/`、`docs/` 文档文件存在存量格式偏差）；
+    - `delivery` 单测（`scripts/delivery`）：**12 文件、160/160 通过**；
+    - `delivery:release-record:check`：**通过**（`ledger↔doc consistent for open seq 165`）；`delivery:ledger:audit` 仅因本地浅克隆（`shallow repository`）报既有历史图截断提示；
+    - Telemetry / TaskOutcome / ModelCall 回归测试：**3 文件、33/33 通过**。
 
 ---
 
 ## 3. 阶段 5 准入结论
 
-- `PRODUCTION_GATE` 保持 **`CLOSED`**，直至完成 L3 非生产真实 IdP 联调及 `openbot-vp` 远程 CI Runner 恢复绿灯。
+- 阶段 0–4（含 14 项 L2 三仓验收及 `openbot-vp` 官方本地替代 CI Gate 验收）已全部闭环。
+- `PRODUCTION_GATE` 仍保持 **`CLOSED`**，待 L3 非生产真实 IdP 联调及生产值班路径就绪后由 Owner 评估开启。
