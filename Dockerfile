@@ -2,7 +2,7 @@ FROM node:22-slim AS builder
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml tsconfig.json tsconfig.build.json ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY packages/shared-contracts ./packages/shared-contracts
 COPY services ./services
 RUN pnpm run build
@@ -11,7 +11,7 @@ FROM node:22-slim AS runtime
 WORKDIR /app
 RUN corepack enable && mkdir -p /data && chown -R node:node /data
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --prod
+RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 COPY --from=builder /app/dist ./dist
 USER node
 ENV NODE_ENV=production
