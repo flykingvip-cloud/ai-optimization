@@ -6,6 +6,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY packages/shared-contracts ./packages/shared-contracts
 COPY services ./services
 RUN pnpm run build
+ARG GIT_COMMIT=unknown
+ARG BUILT_AT=unknown
+RUN node -e 'const fs=require("node:fs");fs.writeFileSync("/app/dist/build-info.json",JSON.stringify({schemaVersion:1,service:"ai-optimization",commit:process.env.GIT_COMMIT||"unknown",builtAt:process.env.BUILT_AT||new Date().toISOString()},null,2)+"\n")'
 
 FROM node:22-slim AS runtime
 WORKDIR /app
