@@ -117,8 +117,13 @@ export function createOptimizationHttpServer(deps: HttpApiDeps): http.Server {
 
   return http.createServer(async (req, res) => {
     try {
-      const auth = await authenticate(req, deps);
       const url = req.url ?? "/";
+      if (req.method === "GET" && url === "/healthz") {
+        sendJson(res, 200, { status: "ok", service: "ai-optimization" });
+        return;
+      }
+
+      const auth = await authenticate(req, deps);
 
       if (limiter && deps.rateLimit) {
         if (deps.rateLimit.tenantPerMinute !== undefined && !limiter.consume(`tenant:${auth.tenantId}`, deps.rateLimit.tenantPerMinute)) {
