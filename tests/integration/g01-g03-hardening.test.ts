@@ -172,4 +172,43 @@ describe("G-01 / G-03 API Hardening & Service Identity Control Plane", () => {
     expect(rateLimitedRes.status).toBe(429);
     expect(rateLimitedRes.headers.get("Retry-After")).toBe("30");
   });
+
+  it("keeps static bootstrap control plane valid beyond 60s while failing closed when explicit cacheTtlMs expires", () => {
+    let nowMs = 1_764_547_200_000;
+    const staticCp = new ServiceIdentityControlPlane({ nowMs: () => nowMs });
+    staticCp.registerServiceIdentity("tenant_a", "svc_openbot");
+    staticCp.allowAgent("tenant_a", "agent_allowed");
+
+    // Advance 5 minutes: static bootstrap must NOT expire to 503
+    nowMs += 300_000;
+    expect(() =>
+      staticCp.assertAuthorized({
+        tenantId: "tenant_a",
+        serviceIdentity: "svc_openbot",
+        principalType: "service",
+        agentId: "agent_allowed",
+      }),
+    ).not.toThrow();
+
+    // Explicit TTL mode fails closed with 503 once stale and recovers after sync refresh
+    const dynamicCp = new ServiceIdentityControlPlane({ cacheTtlMs: 60_000, nowMs: () => nowMs });
+    dynamicCp.registerServiceIdentity("tenant_a", "svc_openbot");
+    nowMs += 61_000;
+    expect(() =>
+      dynamicCp.assertAuthorized({
+        tenantId: "tenant_a",
+        serviceIdentity: "svc_openbot",
+        principalType: "service",
+      }),
+    ).toThrow(/unavailable or cache is stale/);
+
+    dynamicCp.setAuthorityAvailable(true);
+    expect(() =>
+      dynamicCp.assertAuthorized({
+        tenantId: "tenant_a",
+        serviceIdentity: "svc_openbot",
+        principalType: "service",
+      }),
+    ).not.toThrow();
+  });
 });

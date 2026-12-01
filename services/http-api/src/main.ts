@@ -43,9 +43,12 @@ if (process.env.AI_OPT_CONTROL_PLANE_BOOTSTRAP_JSON) {
     serviceIdentities?: Array<{ tenantId: string; serviceIdentity: string }>;
     agents?: Array<{ tenantId: string; agentId: string }>;
   };
-  controlPlane = new ServiceIdentityControlPlane({
-    cacheTtlMs: parsePositiveInt(process.env.AI_OPT_ALLOWLIST_CACHE_TTL_MS, 60_000),
-  });
+  const explicitCacheTtlMs = process.env.AI_OPT_ALLOWLIST_CACHE_TTL_MS?.trim()
+    ? parsePositiveInt(process.env.AI_OPT_ALLOWLIST_CACHE_TTL_MS, 0)
+    : 0;
+  controlPlane = new ServiceIdentityControlPlane(
+    explicitCacheTtlMs > 0 ? { cacheTtlMs: explicitCacheTtlMs } : {},
+  );
   for (const s of bootstrap.serviceIdentities ?? []) {
     controlPlane.registerServiceIdentity(s.tenantId, s.serviceIdentity);
   }
